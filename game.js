@@ -1,121 +1,207 @@
 const readline = require("node:readline/promises");
 
-const rl = readline.createInterface({
-  input: process.stdin,
-  output: process.stdout
-});
+// Базовий клас Character
+class Character {
+  #name;
+  #health;
+  #maxHealth;
+  #attackPower;
 
-// Завдання 1. Змінні для зберігання характеристик персонажа
-let playerName = "";
-let health = 100;
-let attackPower = 20;
-let gold = 0;
-let isGameOver = false;
-
-// Завдання 2. Функція виведення інформації про персонажа
-function showPlayerInfo() {
-  console.log("\n--- Характеристики героя ---");
-  console.log("Ім'я: " + playerName);
-  console.log("Здоров'я: " + health);
-  console.log("Сила атаки: " + attackPower);
-  console.log("Золото: " + gold);
-  console.log("----------------------------\n");
-}
-
-// Завдання 5. Функція бою з монстром (цикл while)
-function fightMonster() {
-  let monsterHealth = 60;
-  const monsterAttack = 10;
-  let round = 1;
-
-  console.log("Починається бій із монстром! (Здоров'я монстра: 60, атака: 10)");
-
-  while (health > 0 && monsterHealth > 0) {
-    console.log("\nРаунд " + round + ":");
-
-    // 1-2. Гравець атакує монстра
-    monsterHealth -= attackPower;
-    if (monsterHealth < 0) monsterHealth = 0;
-    console.log(playerName + " атакує і завдає " + attackPower + " шкоди.");
-
-    // 3. Якщо монстр живий, він атакує у відповідь
-    if (monsterHealth > 0) {
-      health -= monsterAttack;
-      if (health < 0) health = 0;
-      console.log("Монстр атакує у відповідь і завдає " + monsterAttack + " шкоди.");
+  constructor(name, health, attackPower) {
+    if (new.target === Character) {
+      throw new Error("Неможливо створити екземпляр абстрактного класу Character напряму.");
     }
-
-    // Виведення поточного здоров'я після кожного раунду
-    console.log("Поточне здоров'я — " + playerName + ": " + health + " | Монстр: " + monsterHealth);
-    round++;
+    this.#name = name;
+    this.#health = health;
+    this.#maxHealth = health;
+    this.#attackPower = attackPower;
   }
 
-  // 5. Перевірка результату бою
-  if (health > 0) {
-    console.log("\nВи перемогли монстра і отримали 30 золота!");
-    gold += 30;
-  } else {
-    console.log("\nМонстр виявився сильнішим. Ви загинули в бою...");
-    isGameOver = true;
+  // Геттери для безпечного доступу до приватних полів
+  get name() {
+    return this.#name;
   }
-}
 
-// Завдання 6. Функція перевірки результату гри
-function checkGameResult() {
-  console.log("\n=== РЕЗУЛЬТАТ ГРИ ===");
-  if (health > 0 && !isGameOver) {
-    console.log("Вітаємо, " + playerName + "! Ви вижили та успішно пройшли всі кімнати!");
-  } else {
-    console.log("На жаль, " + playerName + " зазнав поразки. Гру закінчено.");
+  get health() {
+    return this.#health;
   }
-  console.log("Зібрано золота: " + gold);
-}
 
-// Головна функція запуску гри
-async function main() {
-  // Введення імені через консоль
-  playerName = await rl.question("Введіть ім'я героя: ");
+  get attackPower() {
+    return this.#attackPower;
+  }
 
-  console.log("Вітаємо, " + playerName + "!");
-  console.log("Ваша пригода починається!");
+  // Перевірка, чи живий персонаж
+  isAlive() {
+    return this.#health > 0;
+  }
 
-  showPlayerInfo();
-
-  // Завдання 3. Масив із трьох кімнат
-  const rooms = ["Темний коридор", "Кімната монстра", "Скарбниця"];
-
-  // Послідовне проходження кімнат за допомогою циклу for
-  for (let i = 0; i < rooms.length; i++) {
-    // Якщо герой загинув у попередній кімнаті, зупиняємо гру
-    if (health <= 0 || isGameOver) {
-      break;
+  // Отримання шкоди
+  takeDamage(damage) {
+    this.#health -= damage;
+    if (this.#health < 0) {
+      this.#health = 0;
     }
+  }
 
-    console.log("\n>>> Ви входите у кімнату №" + (i + 1) + ": " + rooms[i] + " <<<");
+  // Базовий метод атаки
+  attack(target) {
+    target.takeDamage(this.#attackPower);
+    console.log(`${this.#name} атакує і завдає ${this.#attackPower} шкоди.`);
+  }
 
-    // Завдання 4. Події в кімнатах (розгалуження)
-    if (i === 0) {
-      // 1. Темний коридор
-      console.log("Ви наступили на приховану пастку! Втрачено 15 здоров'я.");
-      health -= 15;
-      if (health <= 0) {
-        health = 0;
-        isGameOver = true;
+  // Відображення інформації про персонажа
+  showInfo() {
+    console.log(`Ім'я: ${this.#name} | Здоров'я: ${this.#health}/${this.#maxHealth} | Атака: ${this.#attackPower}`);
+  }
+}
+
+// Клас гравця
+class Player extends Character {
+  #gold;
+
+  constructor(name, health = 100, attackPower = 20) {
+    super(name, health, attackPower);
+    this.#gold = 0;
+  }
+
+  get gold() {
+    return this.#gold;
+  }
+
+  addGold(amount) {
+    this.#gold += amount;
+  }
+
+  // Поліморфізм: перевизначення методу атаки
+  attack(target) {
+    target.takeDamage(this.attackPower);
+    console.log(`${this.name} атакує і завдає ${this.attackPower} шкоди.`);
+  }
+
+  // Поліморфізм: перевизначення методу відображення інформації
+  showInfo() {
+    console.log("\n--- Характеристики героя ---");
+    console.log("Ім'я: " + this.name);
+    console.log("Здоров'я: " + this.health);
+    console.log("Сила атаки: " + this.attackPower);
+    console.log("Золото: " + this.#gold);
+    console.log("----------------------------\n");
+  }
+}
+
+// Клас монстра (Наслідування від Character)
+class Monster extends Character {
+  #rewardGold;
+
+  constructor(name = "Монстр", health = 60, attackPower = 10, rewardGold = 30) {
+    super(name, health, attackPower);
+    this.#rewardGold = rewardGold;
+  }
+
+  get rewardGold() {
+    return this.#rewardGold;
+  }
+
+  // Поліморфізм: власна поведінка атаки монстра
+  attack(target) {
+    target.takeDamage(this.attackPower);
+    console.log(`${this.name} атакує у відповідь і завдає ${this.attackPower} шкоди.`);
+  }
+}
+
+// Клас керування ігровим процесом
+class Game {
+  #player;
+  #rooms;
+  #rl;
+
+  constructor() {
+    this.#rooms = ["Темний коридор", "Кімната монстра", "Скарбниця"];
+    this.#rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout
+    });
+  }
+
+  // Бій із монстром
+  #fightMonster() {
+    const monster = new Monster("Монстр", 60, 10, 30);
+    let round = 1;
+
+    console.log(`Починається бій із монстром! (Здоров'я монстра: ${monster.health}, атака: ${monster.attackPower})`);
+
+    while (this.#player.isAlive() && monster.isAlive()) {
+      console.log("\nРаунд " + round + ":");
+
+      // Гравець атакує монстра
+      this.#player.attack(monster);
+
+      // Якщо монстр живий, він атакує у відповідь
+      if (monster.isAlive()) {
+        monster.attack(this.#player);
       }
-    } else if (i === 1) {
-      // 2. Кімната монстра
-      fightMonster();
-    } else if (i === 2) {
-      // 3. Скарбниця
-      console.log("Ви знайшли старовинну скриню зі скарбами! Отримано 100 золота.");
-      gold += 100;
+
+      console.log(`Поточне здоров'я — ${this.#player.name}: ${this.#player.health} | ${monster.name}: ${monster.health}`);
+      round++;
     }
 
-    showPlayerInfo();
+    if (this.#player.isAlive()) {
+      console.log(`\nВи перемогли монстра і отримали ${monster.rewardGold} золота!`);
+      this.#player.addGold(monster.rewardGold);
+    } else {
+      console.log("\nМонстр виявився сильнішим. Ви загинули в бою...");
+    }
   }
 
-  // Фінальна перевірка перемоги
-  checkGameResult();
+  // Перевірка фінального результату
+  #checkGameResult() {
+    console.log("\n=== РЕЗУЛЬТАТ ГРИ ===");
+    if (this.#player.isAlive()) {
+      console.log(`Вітаємо, ${this.#player.name}! Ви вижили та успішно пройшли всі кімнати!`);
+    } else {
+      console.log(`На жаль, ${this.#player.name} зазнав поразки. Гру закінчено.`);
+    }
+    console.log("Зібрано золота: " + this.#player.gold);
+  }
+
+  // Запуск гри
+  async start() {
+    try {
+      const playerName = await this.#rl.question("Введіть ім'я героя: ");
+      this.#player = new Player(playerName);
+
+      console.log("Вітаємо, " + this.#player.name + "!");
+      console.log("Ваша пригода починається!");
+
+      this.#player.showInfo();
+
+      for (let i = 0; i < this.#rooms.length; i++) {
+        if (!this.#player.isAlive()) {
+          break;
+        }
+
+        console.log(`\n>>> Ви входите у кімнату №${i + 1}: ${this.#rooms[i]} <<<`);
+
+        if (i === 0) {
+          console.log("Ви наступили на приховану пастку! Втрачено 15 здоров'я.");
+          this.#player.takeDamage(15);
+        } else if (i === 1) {
+          this.#fightMonster();
+        } else if (i === 2) {
+          console.log("Ви знайшли старовинну скриню зі скарбами! Отримано 100 золота.");
+          this.#player.addGold(100);
+        }
+
+        this.#player.showInfo();
+      }
+
+      this.#checkGameResult();
+    } finally {
+      this.#rl.close();
+    }
+  }
 }
 
-main().finally(() => rl.close());
+// Створення екземпляра гри та запуск
+const game = new Game();
+game.start();
